@@ -1,7 +1,7 @@
 import { previewScene, SCENES } from "../art/scenes.ts";
 import { isLetter, LETTERS, showSticker } from "../art/stickers.ts";
 import { SHEETS } from "../art/sticker-pictures.ts";
-import { COLORS, THUMB_HEIGHT, THUMB_WIDTH } from "../config.ts";
+import { THUMB_HEIGHT, THUMB_WIDTH } from "../config.ts";
 import { all, byId, mark } from "../dom.ts";
 import { type Brush, BRUSHES, type BrushId } from "../drawing/brushes.ts";
 import { FILLS, type FillId } from "../drawing/fills.ts";
@@ -14,6 +14,7 @@ import { currentPage, state } from "../state.ts";
 import type { SceneId, SizeIndex, Tool } from "../types.ts";
 import { drawBrushPreview } from "./brush-preview.ts";
 import { type ChoiceGrid, choiceGrid, initSwitch } from "./choices.ts";
+import { colorPalette } from "./colors.ts";
 import { chooseSticker, moveSelected } from "./selection.ts";
 
 // The tray beside the paper. It shows only what the current tool needs: each part
@@ -146,52 +147,16 @@ const scenes = choiceGrid<SceneId>(
 
 // ---------- Colors and sizes ----------
 
-function buildColors(): void {
-  const host = byId("colors");
-  for (const { name, hex } of COLORS) {
-    const button = document.createElement("button");
-    button.className = "color";
-    button.style.setProperty("--color", hex);
-    button.title = name;
-    button.setAttribute("aria-label", name);
-    button.dataset.color = hex;
-    button.onclick = () => chooseColor(hex);
-    host.append(button);
-  }
-  const any = document.createElement("label");
-  any.className = "color any";
-  any.title = "Pick any color";
-  const input = document.createElement("input");
-  input.type = "color";
-  input.value = "#3A8DFF";
-  input.setAttribute("aria-label", "Pick any color");
-  // Dragging in the picker sends a stream of colors: show one per screen refresh, and tap once at the end.
-  let frame = 0;
-  input.addEventListener("input", () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => chooseColor(input.value.toUpperCase(), false));
-  });
-  input.addEventListener("change", () => play("tap"));
-  any.append(input);
-  host.append(any);
-}
-
-function chooseColor(color: string, sound = true): void {
+function chooseColor(color: string): void {
   // The rainbow makes its own colors, so picking one means wanting a different brush.
   const brush: Brush = BRUSHES[state.brush];
-  choose(state.tool === "draw" && brush.ownColor ? { color, brush: "crayon" } : { color }, sound);
-}
-
-function markColors(): void {
-  const swatches = all(".color", byId("colors"));
-  const chosen = swatches.find((s) => s.dataset.color === state.color) ?? swatches.at(-1);
-  for (const s of swatches) s.classList.toggle("on", s === chosen);
+  choose(state.tool === "draw" && brush.ownColor ? { color, brush: "crayon" } : { color }, false);
 }
 
 // ---------- Keeping up to date ----------
 
 export function initTray(): void {
-  buildColors();
+  const markColors = colorPalette(byId("colors"), { get: () => state.color, set: chooseColor });
   openSheet(sheet.id);
 
   for (const b of all(".tool", byId("tools"))) b.onclick = () => chooseTool(b.dataset.tool as Tool);

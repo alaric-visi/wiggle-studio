@@ -1,17 +1,19 @@
 import "./styles/fonts.css";
 import "./styles/main.css";
+import "./styles/pixel.css";
 
 import { initPointer } from "./drawing/pointer.ts";
 import { initView } from "./drawing/view.ts";
 import { emit } from "./events.ts";
 import { initAutosave, openLastMovie } from "./storage/library.ts";
+import { initStudios } from "./studios.ts";
 import { initBadge } from "./ui/badge.ts";
 import { initControls } from "./ui/controls.ts";
 import { initDialogs } from "./ui/dialogs.ts";
-import { initMoviesDialog } from "./ui/movies-dialog.ts";
 import { initPaper } from "./ui/paper.ts";
 import { initSaveDialog } from "./ui/save-dialog.ts";
 import { initSelection } from "./ui/selection.ts";
+import { initSoundButtons } from "./ui/sound-buttons.ts";
 import { initStrip } from "./ui/strip.ts";
 import { initTray } from "./ui/tray.ts";
 
@@ -25,7 +27,7 @@ async function start(): Promise<void> {
   initTray();
   initDialogs();
   initSaveDialog();
-  initMoviesDialog();
+  initSoundButtons();
 
   // There has to be a page before anyone can draw on it.
   const firstVisit = await openLastMovie();
@@ -33,6 +35,7 @@ async function start(): Promise<void> {
   initAutosave();
   initPointer();
   initSelection();
+  initStudios();
   if (firstVisit) emit("notice", "Press Play to see the bouncy ball!");
 }
 

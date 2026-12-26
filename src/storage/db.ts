@@ -1,5 +1,6 @@
 import type { Mark } from "../marks/mark.ts";
 import type { SceneId } from "../types.ts";
+import { answer, database } from "./database.ts";
 
 // Movies live in the browser's own database (IndexedDB), which has room for many
 // movies and stores pictures as files, unlike the 5 MB of text localStorage allows.
@@ -21,28 +22,10 @@ export interface Drawing {
 const MOVIES = "movies";
 const DRAWINGS = "drawings";
 
-function answer<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-let database: Promise<IDBDatabase> | null = null;
-
-function open(): Promise<IDBDatabase> {
-  if (!database) {
-    const request = indexedDB.open("wiggle-studio", 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(MOVIES, { keyPath: "id" });
-      request.result.createObjectStore(DRAWINGS);
-    };
-    database = answer(request);
-    // Allow another try later if this one fails.
-    database.catch(() => { database = null; });
-  }
-  return database;
-}
+const open = database("wiggle-studio", (db) => {
+  db.createObjectStore(MOVIES, { keyPath: "id" });
+  db.createObjectStore(DRAWINGS);
+});
 
 /** Newest first. */
 export async function listMovies(): Promise<SavedMovie[]> {

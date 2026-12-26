@@ -1,0 +1,32 @@
+/* Pixel Studio: the same table, tray and buttons as main.css, with square corners and crisp squares. */
+.pixel .logo span:first-child { color: #7A3BD1; }
+.pixel .frame { border-radius: 4px; }
+.pixel .frame > canvas { border-radius: 0; touch-action: none; cursor: crosshair; }
+.pixel :is(.thumb, .tile) canvas { image-rendering: pixelated; }
+#pxPaper[data-tool="move"] { cursor: grab; }
+#pxPaper[data-tool="fill"] { cursor: cell; }
+#pxPaper[data-tool="sticker"] { cursor: copy; }
+#pxPaper[data-tool="scene"] { cursor: default; }
+
+.pairs { grid-template-columns: repeat(2, 1fr); }
+.pairs .tile { font-size: 15px; padding-bottom: 5px; }
+.pixel .stickers { flex: none; }
+.pixel .stickers .tile { padding: 5px; }
+.pixel .scenes .tile { font-size: 13px; }
+.zoom { flex-direction: row !important; margin-top: auto; }
+.zoom .btn { flex: 1; min-height: 42px; padding: 4px; }
+.pixel .page-actions .btn:last-child { grid-column: 1 / -1; }
+
+@media (max-height: 700px) and (min-width: 761px) {
+  .pixel .stickers { grid-template-columns: repeat(4, 1fr); }
+  .pixel .stickers .tile { min-height: 0; }
+  .zoom .btn { min-height: 38px; }
+}
+@media (max-width: 760px) {
+  .pairs canvas { height: 44px; object-fit: contain; }
+  .pixel .stickers { max-height: none; grid-template-columns: repeat(6, 1fr); }
+  .pixel .stickers .tile { min-height: 0; }
+  .zoom { margin-top: 0; }
+  .pixel .page-actions { grid-template-columns: repeat(3, 1fr); }
+  .pixel .page-actions .btn:last-child { grid-column: auto; }
+}

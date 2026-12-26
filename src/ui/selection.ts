@@ -17,6 +17,7 @@ import { union } from "../rect.ts";
 import { play } from "../sound.ts";
 import { currentPage, state } from "../state.ts";
 import type { Page, Point } from "../types.ts";
+import { isDialogOpen } from "./keys.ts";
 import { dropLayers, isDragging, paintFromLayers, showDragging, stopDragging } from "./lift.ts";
 
 // Anything on a page can be picked up again: tap it, then drag it, or use the
@@ -320,7 +321,7 @@ function followSize(): void {
 }
 
 function onKey(e: KeyboardEvent): void {
-  if (!selected || state.locked || e.target instanceof HTMLInputElement || document.querySelector("dialog[open]")) return;
+  if (!selected || state.locked || e.target instanceof HTMLInputElement || isDialogOpen()) return;
   if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
     remove();

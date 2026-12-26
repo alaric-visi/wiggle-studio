@@ -24,14 +24,21 @@ interface Events {
   notice: string;
 }
 
-type Listener<K extends keyof Events> = (detail: Events[K]) => void;
-
-const listeners: { [K in keyof Events]?: Listener<K>[] } = {};
-
-export function on<K extends keyof Events>(name: K, listener: Listener<K>): void {
-  ((listeners[name] ??= []) as Listener<K>[]).push(listener);
+interface Announcer<E> {
+  on<K extends keyof E>(name: K, listener: (detail: E[K]) => void): void;
+  emit<K extends keyof E>(name: K, ...detail: E[K] extends undefined ? [] : [E[K]]): void;
 }
 
-export function emit<K extends keyof Events>(name: K, ...detail: Events[K] extends undefined ? [] : [Events[K]]): void {
-  for (const listener of listeners[name] ?? []) listener(detail[0] as Events[K]);
+export function announcer<E>(): Announcer<E> {
+  const listeners = new Map<keyof E, ((detail: never) => void)[]>();
+  return {
+    on(name, listener) {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+    },
+    emit(name, ...detail) {
+      for (const listener of listeners.get(name) ?? []) listener(detail[0] as never);
+    },
+  };
 }
+
+export const { on, emit } = announcer<Events>();

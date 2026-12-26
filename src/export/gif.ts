@@ -22,6 +22,8 @@ export class GifEncoder {
   private readonly counter = new ColorCounter();
   private readonly out = new ByteWriter();
   private nearest: ((key: number) => number) | null = null;
+  /** False when every color has its own palette entry, as in pixel art, so there are no steps to hide. */
+  private dithers = true;
   private previous: Uint8Array | null = null;
 
   /** @param delay time per page, in hundredths of a second */
@@ -67,11 +69,12 @@ export class GifEncoder {
   private start(): (key: number) => number {
     const { out } = this;
     const palette = this.counter.palette(COLORS);
+    this.dithers = palette.some(({ key }) => key === null);
     out.text("GIF89a");
     out.word(this.width);
     out.word(this.height);
     out.byte(0xf7, 0, 0);
-    for (let i = 0; i <= COLORS; i++) out.byte(...(palette[i] ?? [0, 0, 0]));
+    for (let i = 0; i <= COLORS; i++) out.byte(...(palette[i]?.color ?? [0, 0, 0]));
 
     // Loop forever
     out.byte(0x21, 0xff, 11);
@@ -83,10 +86,10 @@ export class GifEncoder {
   }
 
   private toIndexes(pixels: Uint8ClampedArray, nearest: (key: number) => number): Uint8Array {
-    const { width } = this;
+    const { width, dithers } = this;
     const indexes = new Uint8Array(width * this.height);
     for (let i = 0; i < indexes.length; i++) {
-      const nudge = DITHER[(Math.floor(i / width) % 4) * 4 + ((i % width) % 4)];
+      const nudge = dithers ? DITHER[(Math.floor(i / width) % 4) * 4 + ((i % width) % 4)] : 0;
       const p = i * 4;
       indexes[i] = nearest(packColor(clamp(pixels[p] + nudge), clamp(pixels[p + 1] + nudge), clamp(pixels[p + 2] + nudge)));
     }

@@ -1,7 +1,5 @@
-import { HEIGHT, WIDTH } from "../config.ts";
 import { context2d } from "../dom.ts";
-import { drawPage, openPage } from "../movie/page.ts";
-import type { Page } from "../types.ts";
+import type { Film } from "./film.ts";
 
 const TYPES = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 /** Short movies repeat until they are at least this long, in seconds. */
@@ -14,12 +12,12 @@ export const canSaveVideo = videoType !== undefined;
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Film the pages at full size. This takes as long as the movie lasts. */
-export async function makeVideo(pages: Page[], fps: number, onProgress: (done: number) => void): Promise<Blob> {
+export async function makeVideo({ pageCount, fps, fullSize, paint }: Film, onProgress: (done: number) => void): Promise<Blob> {
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = fullSize.width;
+  canvas.height = fullSize.height;
   const ctx = context2d(canvas);
-  drawPage(ctx, pages[0], (await openPage(pages[0])).canvas, WIDTH, HEIGHT);
+  await paint(ctx, 0);
 
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, { mimeType: videoType, videoBitsPerSecond: 10_000_000 });
@@ -30,14 +28,13 @@ export async function makeVideo(pages: Page[], fps: number, onProgress: (done: n
     recorder.onerror = () => reject(new Error("Couldn't film the movie"));
   });
 
-  const repeats = Math.max(1, Math.ceil((SHORTEST * fps) / pages.length));
-  const total = repeats * pages.length;
+  const repeats = Math.max(1, Math.ceil((SHORTEST * fps) / pageCount));
+  const total = repeats * pageCount;
   recorder.start(1000);
   const began = performance.now();
   try {
     for (let i = 0; i < total; i++) {
-      const page = pages[i % pages.length];
-      drawPage(ctx, page, (await openPage(page)).canvas, WIDTH, HEIGHT);
+      await paint(ctx, i % pageCount);
       onProgress((i + 1) / total);
       // Time each page from the start, so that small delays don't add up.
       await wait(Math.max(0, began + ((i + 1) * 1000) / fps - performance.now()));

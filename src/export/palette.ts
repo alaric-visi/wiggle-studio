@@ -20,6 +20,13 @@ interface Box {
   weight: number;
 }
 
+/** One of the colors chosen for a movie. */
+export interface PaletteEntry {
+  color: RGB;
+  /** The only packed color it stands for, or null if it is shared. */
+  key: number | null;
+}
+
 /** Counts the colors in a movie, then picks the best few to stand for them all. */
 export class ColorCounter {
   private readonly counts = new Uint32Array(KEYS);
@@ -37,7 +44,7 @@ export class ColorCounter {
   }
 
   /** Median cut: keep splitting the most varied group in two until there are enough. */
-  palette(size: number): RGB[] {
+  palette(size: number): PaletteEntry[] {
     const used: number[] = [];
     this.counts.forEach((count, key) => { if (count) used.push(key); });
     if (!used.length) return [];
@@ -47,7 +54,7 @@ export class ColorCounter {
       if (widest.weight === 0) break;
       boxes.splice(boxes.indexOf(widest), 1, ...this.split(widest));
     }
-    return boxes.map((box) => this.average(box));
+    return boxes.map((box) => ({ color: this.average(box), key: box.keys.length === 1 ? box.keys[0] : null }));
   }
 
   private box(keys: number[]): Box {
@@ -90,14 +97,16 @@ export class ColorCounter {
 }
 
 /** Finds the closest palette entry for a packed color, remembering answers. */
-export function nearestIn(palette: RGB[]): (key: number) => number {
+export function nearestIn(palette: PaletteEntry[]): (key: number) => number {
   const known = new Int16Array(KEYS).fill(-1);
+  // A color with an entry to itself always gets it, even if a neighbor's looks closer.
+  palette.forEach(({ key }, i) => { if (key !== null) known[key] = i; });
   return (key) => {
     if (known[key] >= 0) return known[key];
     const [r, g, b] = SHIFTS.map((shift) => channel(key, shift) * 8 + 4);
     let best = 0;
     let bestDistance = Infinity;
-    palette.forEach((p, i) => {
+    palette.forEach(({ color: p }, i) => {
       const distance = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2;
       if (distance < bestDistance) {
         bestDistance = distance;

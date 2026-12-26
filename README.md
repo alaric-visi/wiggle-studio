@@ -1,6 +1,6 @@
 # Wiggle Studio
 
-A flipbook animation studio for children of about 7. Draw on paper pages, put down stickers, tap **Wiggle it!** and watch it move. It is one HTML file with no runtime dependencies and makes no network requests: everything stays in the browser.
+A flipbook animation studio for children of about 7. Draw on paper pages, put down stickers, tap **Wiggle it!** and watch it move. The **Pixel** button opens a second studio for making movies out of colored squares. The app is one HTML file with no runtime dependencies and makes no network requests: everything stays in the browser.
 
 ![Wiggle Studio main workspace showing the bouncy ball sample movie with onion-skinning, 12 brushes, 24 colors, and the 10-page flipbook strip](docs/screenshots/studio-overview.png)
 
@@ -17,6 +17,19 @@ A flipbook animation studio for children of about 7. Draw on paper pages, put do
 - **Undo and redo** for every change to a movie, including binned pages.
 - **A movie shelf** that saves by itself, and brings in the movie made with version 1.
 - **Saving out** as a GIF (800×500), a video (1600×1000, where the browser can record one) or a PNG of one page.
+
+## Pixel Studio
+
+Tap **Pixel** in the top bar, or add `#pixel` to the address. It works like Wiggle Studio, with squares instead of paper.
+
+![Pixel Studio with a dinosaur sticker picked up on a pixel meadow](docs/screenshots/pixel-studio.png)
+
+- **Three grids**: chunky (32×20), medium (64×40) and tiny (128×80).
+- **Everything stays editable** here too: tap a sticker, line, box or fill to move, flip, turn, resize or delete it, or to recolor it if it is one color. With the Move tool, dragging an empty place slides the whole drawing.
+- **Tools**: pencil, rainbow, line, box, fill, eraser, and a dropper that picks a color up off the paper, in three sizes.
+- **12 stickers and 8 scenes**. *Edit its squares* turns a scene into squares that can be drawn on and rubbed out.
+- **Zoom** up to 8×: the + and − buttons, pinching, or `Ctrl` and the mouse wheel.
+- **Its own movie shelf**, undo and redo for every change to a movie, and saving as a GIF (640×400), a video or a PNG (both 1280×800). Those sizes keep every square whole.
 
 ## Screenshots
 
@@ -53,12 +66,14 @@ npm run preview    # Look at the build
 | `Ctrl/Cmd+Shift+Z` or `Ctrl/Cmd+Y` | Redo |
 | `Delete` or `Backspace` | Delete what is picked up |
 | `Esc` | Put down what is picked up, or close a dialog |
+| `+` / `-` | Zoom in or out (Pixel Studio) |
 
 ## How it fits together
 
 ```text
 src/
 ├── main.ts       Starts everything
+├── studios.ts    Switches between Wiggle Studio and Pixel Studio
 ├── config.ts     Sizes, colors and memory limits
 ├── state.ts      What is chosen and showing right now
 ├── events.ts     Announcements: the movie says what changed, the interface listens
@@ -67,12 +82,13 @@ src/
 ├── marks/        What a page is made of: placing, redrawing and picking up
 ├── art/          Stickers and scenes, all drawn by code
 ├── storage/      The movie shelf (IndexedDB), autosave and version 1's movie
+├── pixel/        Pixel Studio: its pages, tools, stickers, scenes and storage
 ├── export/       GIF encoder (in a worker), video and PNG
 ├── ui/           The tray, strip, dialogs and buttons
 └── styles/       Layout, colors and fonts
 ```
 
-`movie/` and `drawing/` don't call the interface. They `emit` events such as `ink`, `pages` and `turn`, and `ui/` listens with `on`.
+`movie/` and `drawing/` don't call the interface. They `emit` events such as `ink`, `pages` and `turn`, and `ui/` listens with `on`. Pixel Studio has its own events and state, and shares the dialogs, colors, speeds, shortcuts and exporters.
 
 ### Memory
 

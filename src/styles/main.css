@@ -72,14 +72,14 @@ button canvas { display: block; pointer-events: none; }
 
 /* ---------- Top bar ---------- */
 .top { grid-area: top; display: flex; align-items: center; gap: 10px; }
-.logo { font: 800 28px/1 var(--display); letter-spacing: .5px; margin-right: 10px; display: flex; align-items: center; gap: 7px; }
+.logo { font: 800 28px/1 var(--display); letter-spacing: .5px; margin: 0 10px 0 0; display: flex; align-items: center; gap: 7px; }
 .logo .wig { display: inline-block; color: var(--tomato); animation: wiggle 1.6s ease-in-out infinite; }
 @keyframes wiggle { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 .gap { flex: 1; }
 .play { font-size: 21px; min-width: 122px; min-height: 54px; }
 .play .when-playing, .playing .play .when-stopped { display: none; }
 .playing .play .when-playing { display: block; }
-#soundBtn[aria-pressed="true"] .when-off, #soundBtn[aria-pressed="false"] .when-on { display: none; }
+.sound[aria-pressed="true"] .when-off, .sound[aria-pressed="false"] .when-on { display: none; }
 
 .speed, .switch {
   display: flex; gap: 3px; padding: 3px;

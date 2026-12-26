@@ -74,3 +74,16 @@ graphics process, which Chrome shares between tabs, is separate and was about
 
 Not measured: Safari, Firefox, a real tablet or phone, and slower computers than
 this Mac.
+
+## Added later: Pixel Studio
+
+A second studio for pixel art, brought in from a separate version of this project
+and rebuilt to follow the same rules as Wiggle Studio.
+
+- **A page is a list of pieces** (stickers, lines, boxes, fills), not one flat
+  picture, so every one of them can be picked up again.
+- **Pieces and pages are never changed in place.** Undo keeps the whole movie from
+  before each change, and that is cheap because everything unchanged is shared.
+- **It starts only when it is opened**, so it costs Wiggle Studio nothing.
+- **Exports use whole-number sizes** (640×400 and 1280×800), and a color with its own
+  place in a GIF's palette is never swapped for a similar one.

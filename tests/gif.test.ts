@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GifEncoder } from "../src/export/gif.ts";
-import { ColorCounter } from "../src/export/palette.ts";
+import { ColorCounter, nearestIn, packColor } from "../src/export/palette.ts";
 
 /** A small, independent GIF reader: enough to check what the encoder writes. */
 function decode(gif: Uint8Array): { width: number; height: number; delays: number[]; frames: number[][] } {
@@ -114,6 +114,25 @@ test("the palette covers a gradient instead of only its most common colors", () 
   counter.add(sweep);
   const palette = counter.palette(16);
   assert.equal(palette.length, 16);
-  assert.ok(palette.some(([r, g, b]) => r === 255 && g === 255 && b === 255));
-  assert.ok(palette.filter(([, g]) => g < 10).length >= 12);
+  assert.ok(palette.some(({ color: [r, g, b] }) => r === 255 && g === 255 && b === 255));
+  assert.ok(palette.filter(({ color: [, g] }) => g < 10).length >= 12);
+});
+
+test("a color with its own palette entry is never swapped for a similar one", () => {
+  // The first is at the edge of its group, so the second is nearer to that group's middle.
+  const [bright, close] = [[255, 103, 103], [247, 100, 100]];
+  const counter = new ColorCounter();
+  counter.add(flat(3, bright));
+  counter.add(flat(3, close));
+  const palette = counter.palette(255);
+  const nearest = nearestIn(palette);
+  for (const [r, g, b] of [bright, close]) assert.deepEqual(palette[nearest(packColor(r, g, b))].color, [r, g, b]);
+});
+
+test("pixel art keeps its flat colors, with no speckles", () => {
+  const page = flat(600, [58, 141, 255]);
+  for (let i = 0; i < 600; i += 2) page.set([64, 150, 250, 255], i * 4);
+  const { frames } = decode(encode(30, 20, [page]));
+  assert.equal(new Set(frames[0].filter((_, i) => i % 2)).size, 1);
+  assert.equal(new Set(frames[0].filter((_, i) => i % 2 === 0)).size, 1);
 });

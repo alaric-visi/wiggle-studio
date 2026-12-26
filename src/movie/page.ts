@@ -1,7 +1,8 @@
-import { HEIGHT, MAX_OPEN_PAGES, THUMB_HEIGHT, THUMB_WIDTH, WIDTH } from "../config.ts";
+import { GIF_HEIGHT, GIF_WIDTH, HEIGHT, MAX_OPEN_PAGES, THUMB_HEIGHT, THUMB_WIDTH, WIDTH } from "../config.ts";
 import { drawScene } from "../art/scenes.ts";
 import { clearCanvas, context2d, makeCanvas, toPng } from "../dom.ts";
 import { currentPage } from "../state.ts";
+import type { Film } from "../export/film.ts";
 import type { Mark } from "../marks/mark.ts";
 import type { Page, SceneId } from "../types.ts";
 
@@ -137,7 +138,7 @@ export async function copyPage(page: Page): Promise<Page> {
 }
 
 /** The scene with the drawing on top, at any size. */
-export function drawPage(
+function drawPage(
   ctx: CanvasRenderingContext2D,
   page: Page,
   drawing: CanvasImageSource | null,
@@ -187,11 +188,17 @@ async function loadThumb(page: Page): Promise<void> {
   picture.close();
 }
 
-/** A finished picture of the page, for saving. */
-export async function flattenPage(page: Page, width: number, height: number): Promise<CanvasRenderingContext2D> {
-  const { canvas } = await openPage(page);
-  const ctx = makeCanvas(width, height);
-  ctx.imageSmoothingQuality = "high";
-  drawPage(ctx, page, canvas, width, height);
-  return ctx;
+/** The movie, ready to be saved. */
+export function filmOf(pages: readonly Page[], fps: number): Film {
+  return {
+    pageCount: pages.length,
+    fps,
+    gifSize: { width: GIF_WIDTH, height: GIF_HEIGHT },
+    fullSize: { width: WIDTH, height: HEIGHT },
+    async paint(ctx, i) {
+      const { canvas } = await openPage(pages[i]);
+      ctx.imageSmoothingQuality = "high";
+      drawPage(ctx, pages[i], canvas, ctx.canvas.width, ctx.canvas.height);
+    },
+  };
 }

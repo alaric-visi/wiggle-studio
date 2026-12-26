@@ -1,41 +1,41 @@
-import { HEIGHT, ONION_ALPHA, PAPER_BORDER, WIDTH } from "../config";
-import { byId, context2d } from "../dom";
-import { currentFrame, state } from "../state";
-import type { Point } from "../types";
+import { HEIGHT, WIDTH } from "../config.ts";
+import { byId } from "../dom.ts";
+import { on } from "../events.ts";
+import { paperTools } from "../drawing/paper-tools.ts";
+import { state } from "../state.ts";
 
-export const paper = byId<HTMLCanvasElement>("paper");
-const view = context2d(paper);
 const stage = byId("stage");
-
-/** Draw the current page, with the previous one ghosted behind it. */
-export function render(): void {
-  view.fillStyle = "#FFFFFF";
-  view.fillRect(0, 0, WIDTH, HEIGHT);
-  if (state.onion && !state.playing && state.current > 0) {
-    view.globalAlpha = ONION_ALPHA;
-    view.drawImage(state.frames[state.current - 1].canvas, 0, 0);
-    view.globalAlpha = 1;
-  }
-  view.drawImage(currentFrame().canvas, 0, 0);
-}
-
-/** Convert a pointer position on screen to paper pixels. */
-export function pointerPosition(e: PointerEvent): Point {
-  const r = paper.getBoundingClientRect();
-  return {
-    x: ((e.clientX - r.left - PAPER_BORDER) * WIDTH) / (r.width - PAPER_BORDER * 2),
-    y: ((e.clientY - r.top - PAPER_BORDER) * HEIGHT) / (r.height - PAPER_BORDER * 2),
-  };
-}
+const frame = byId("frame");
+const paper = byId("paper");
+const ring = byId("ring");
 
 /** Make the paper as big as its space allows, keeping its shape. */
-export function fitPaper(): void {
-  const r = stage.getBoundingClientRect();
-  const scale = Math.min((r.width - 8) / WIDTH, (r.height - 14) / HEIGHT);
-  paper.style.width = `${Math.max(120, WIDTH * scale)}px`;
-  paper.style.height = `${Math.max(75, HEIGHT * scale)}px`;
+function fitPaper(): void {
+  const room = stage.getBoundingClientRect();
+  const edges = frame.offsetWidth - frame.clientWidth;
+  const scale = Math.max(0.08, Math.min((room.width - edges) / WIDTH, (room.height - edges - 6) / HEIGHT));
+  frame.style.width = `${WIDTH * scale + edges}px`;
+  frame.style.height = `${HEIGHT * scale + edges}px`;
+}
+
+/** A ring that shows how big the brush is. Fingers don't need one. */
+function moveRing(e: PointerEvent): void {
+  const brush = paperTools[state.tool]?.brush?.();
+  ring.hidden = !brush || e.pointerType === "touch";
+  if (!brush || ring.hidden) return;
+  const r = paper.getBoundingClientRect();
+  ring.style.width = ring.style.height = `${(brush.sizes[state.size] * r.width) / WIDTH}px`;
+  ring.style.left = `${e.clientX - r.left}px`;
+  ring.style.top = `${e.clientY - r.top}px`;
 }
 
 export function initPaper(): void {
   new ResizeObserver(fitPaper).observe(stage);
+  fitPaper();
+  paper.addEventListener("pointermove", moveRing);
+  paper.addEventListener("pointerleave", () => { ring.hidden = true; });
+  on("tool", () => {
+    paper.dataset.tool = state.tool;
+    byId("mirrorLine").hidden = !state.mirror || !paperTools[state.tool]?.mirrors;
+  });
 }

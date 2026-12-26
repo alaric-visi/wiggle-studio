@@ -1,80 +1,83 @@
-import { HEIGHT, WIDTH } from "../config";
-import { commitPage, pushUndo } from "../pages";
-import { stop } from "../playback";
-import { blip } from "../sound";
-import { currentFrame, state } from "../state";
-import type { Point } from "../types";
-import { paper, pointerPosition, render } from "../ui/paper";
-import { spray, stampSticker, strokeSegment } from "./brushes";
-import { floodFill, hexToRgb } from "./flood-fill";
+import { HEIGHT, WIDTH } from "../config.ts";
+import { byId } from "../dom.ts";
+import { emit, on } from "../events.ts";
+import { stop } from "../movie/playback.ts";
+import { currentPage, state } from "../state.ts";
+import type { Point } from "../types.ts";
+import type { Dab } from "./brushes.ts";
+import { type PaperTool, paperTools } from "./paper-tools.ts";
 
-/** Where the line has got to, or null when nothing is being drawn. */
-let last: Point | null = null;
+const paper = byId<HTMLCanvasElement>("paper");
+
+/** What is touching the paper: which pointer, using which tool, and where it was last. */
+let active: { id: number; tool: PaperTool; last: Dab; time: number } | null = null;
+
+/** Convert a place on screen to paper pixels. */
+export function toPaper(e: { clientX: number; clientY: number }): Point {
+  const r = paper.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * WIDTH) / r.width, y: ((e.clientY - r.top) * HEIGHT) / r.height };
+}
+
+/** Pens report how hard they press. For fingers and mice, going slower counts as pressing harder. */
+function pressureAt(e: PointerEvent, p: Point, last: Dab, elapsed: number): number {
+  if (e.pointerType === "pen") return e.pressure;
+  const speed = Math.hypot(p.x - last.x, p.y - last.y) / Math.max(1, elapsed);
+  const target = Math.max(0.35, 1 - speed * 0.12);
+  return last.pressure + (target - last.pressure) * 0.25;
+}
 
 function onDown(e: PointerEvent): void {
+  // One finger draws; a resting palm or second finger is ignored.
+  if (active || (e.pointerType === "mouse" && e.button !== 0)) return;
   stop();
-  if (e.pointerType === "mouse" && e.button !== 0) return;
+  const tool = paperTools[state.tool];
+  const page = currentPage();
+  if (!tool || state.locked || !page.canvas) return;
   try {
     paper.setPointerCapture(e.pointerId);
   } catch {
     // The pointer has already gone; the line still draws while it's over the paper.
   }
-  const p = pointerPosition(e);
-  const { ctx } = currentFrame();
-  pushUndo();
-
-  if (state.tool === "fill") {
-    const image = ctx.getImageData(0, 0, WIDTH, HEIGHT);
-    floodFill(image, p.x, p.y, hexToRgb(state.color));
-    ctx.putImageData(image, 0, 0);
-    blip(380, 0.15, "sine", 0.15);
-    commitPage();
-    return;
-  }
-  if (state.tool === "stamp") {
-    stampSticker(ctx, p);
-    blip(720, 0.09, "square", 0.06);
-    commitPage();
-    return;
-  }
-
-  last = p;
-  if (state.tool === "spray") spray(ctx, p);
-  else strokeSegment(ctx, p, { x: p.x + 0.01, y: p.y }); // a dot
-  render();
+  const start: Dab = { ...toPaper(e), pressure: e.pointerType === "pen" ? e.pressure : 0.8 };
+  active = { id: e.pointerId, tool, last: start, time: e.timeStamp };
+  tool.down(start, page);
 }
 
 function onMove(e: PointerEvent): void {
-  if (!last) return;
+  if (!active || e.pointerId !== active.id) return;
   // If the button was let go somewhere we didn't hear about (outside the window), stop the line.
   if (e.buttons === 0) {
-    endLine();
+    finish();
     return;
   }
   // Some browsers lack getCoalescedEvents, and it can come back empty.
-  const coalesced = e.getCoalescedEvents?.() ?? [];
-  const { ctx } = currentFrame();
-  for (const event of coalesced.length ? coalesced : [e]) {
-    const p = pointerPosition(event);
-    if (state.tool === "spray") spray(ctx, p);
-    else strokeSegment(ctx, last, p);
-    last = p;
+  const events = (active.tool.traces && e.getCoalescedEvents?.()) || [];
+  for (const event of events.length ? events : [e]) {
+    const p = toPaper(event);
+    active.last = { ...p, pressure: pressureAt(event, p, active.last, event.timeStamp - active.time) };
+    active.time = event.timeStamp;
+    active.tool.move?.(active.last);
   }
-  render();
 }
 
-function endLine(): void {
-  if (!last) return;
-  last = null;
-  commitPage();
+function onUp(e: PointerEvent): void {
+  if (e.pointerId === active?.id) finish();
+}
+
+function finish(): void {
+  if (!active) return;
+  const { tool, last } = active;
+  active = null;
+  tool.up?.(last);
 }
 
 export function initPointer(): void {
   paper.addEventListener("pointerdown", onDown);
   paper.addEventListener("pointermove", onMove);
-  paper.addEventListener("pointerup", endLine);
-  paper.addEventListener("pointercancel", endLine);
-  paper.addEventListener("lostpointercapture", endLine);
-  window.addEventListener("pointerup", endLine);
-  window.addEventListener("blur", endLine);
+  paper.addEventListener("lostpointercapture", onUp);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("blur", finish);
+  on("settle", finish);
+  window.addEventListener("pagehide", () => emit("settle"));
 }

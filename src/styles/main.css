@@ -1,0 +1,187 @@
+/* Layout: one-screen studio. Tools on the left, paper in the middle, crayons on the right, flipbook strip along the bottom. Stacks into rows on phones. */
+/* Single deliberate look: sky-blue table with chunky sticker-style buttons. */
+:root {
+  --sky: #A9DDFB;
+  --sky-dot: #93D0F4;
+  --paper: #FFFFFF;
+  --ink: #1D2B5A;
+  --ink-soft: #55628C;
+  --tomato: #FF5B4A;
+  --grass: #2FB86E;
+  --sun: #FFC93C;
+  --panel: #F4FAFF;
+  --display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--sky);
+  background-image: radial-gradient(var(--sky-dot) 2px, transparent 2.5px);
+  background-size: 26px 26px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.app {
+  height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "top top top" "tools stage colors" "strip strip strip";
+  gap: 12px;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: 800 15px/1 var(--display);
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 8px 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer;
+  transition: transform .08s, box-shadow .08s;
+  touch-action: manipulation;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:focus-visible, .swatch:focus-visible, .thumb:focus-visible { outline: 4px solid var(--sun); outline-offset: 2px; }
+.btn svg { width: 24px; height: 24px; flex: none; }
+.btn.on { background: var(--sun); }
+.btn.go { background: var(--grass); color: var(--paper); }
+.btn.stop { background: var(--tomato); color: var(--paper); }
+.btn[disabled] { opacity: .4; pointer-events: none; }
+
+/* ---------- Top bar ---------- */
+.top { grid-area: top; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo { font: 800 30px/1 var(--display); letter-spacing: .5px; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.logo span:nth-child(1) { color: var(--tomato); }
+.logo span:nth-child(2) { color: var(--ink); }
+.logo .wig { display: inline-block; animation: wiggle 1.6s ease-in-out infinite; }
+@keyframes wiggle { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.speed { display: flex; gap: 4px; background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; padding: 4px; }
+.speed .btn { box-shadow: none; border-width: 2px; padding: 6px 10px; border-radius: 12px; }
+.speed .btn:active { transform: none; }
+
+/* ---------- Tools & colors ---------- */
+.panel {
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--ink);
+  padding: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+  overflow: auto;
+}
+.tools { grid-area: tools; width: 92px; box-sizing: border-box; }
+.tool { flex-direction: column; gap: 2px; font-size: 13px; padding: 6px 4px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
+.tool svg { width: 32px; height: 32px; }
+.sizes { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; border-top: 3px dashed var(--sky); }
+.size { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.size i { display: block; border-radius: 50%; background: var(--ink); }
+.size.on { background: var(--sun); box-shadow: 0 0 0 3px var(--ink); }
+.colors { grid-area: colors; width: 92px; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px; }
+.swatch { aspect-ratio: 1; width: 100%; border-radius: 50%; border: 3px solid var(--ink); cursor: pointer; padding: 0; transition: transform .1s; }
+.swatch.on { transform: scale(1.15); box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+.swatch.rainbow { background: conic-gradient(#ff5b4a, #ffc93c, #2fb86e, #3a8dff, #a259ff, #ff5b4a); position: relative; overflow: hidden; }
+.swatch.rainbow input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.stamps { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 3px dashed var(--sky); padding-top: 8px; }
+.stamp { font-size: 24px; line-height: 1; padding: 6px 0; border-radius: 12px; border: 2px solid var(--ink); background: var(--paper); cursor: pointer; }
+.stamp.on { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); }
+.panel-label { grid-column: 1 / -1; font: 800 12px/1 var(--display); text-transform: uppercase; letter-spacing: 1px; color: var(--ink-soft); text-align: center; }
+
+/* ---------- Stage ---------- */
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
+#paper {
+  background: var(--paper);
+  border: 4px solid var(--ink); /* keep in step with PAPER_BORDER in src/config.ts */
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink);
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+.badge {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  font: 800 16px/1 var(--display);
+  background: var(--ink); color: var(--paper);
+  padding: 8px 14px; border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---------- Flipbook strip ---------- */
+.strip { grid-area: strip; display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+.frame-actions { display: flex; gap: 6px; flex-wrap: wrap; align-content: center; max-width: 230px; }
+.frame-actions .btn { font-size: 13px; padding: 6px 9px; }
+.frame-actions .btn svg { width: 20px; height: 20px; }
+.thumbs {
+  flex: 1; min-width: 0;
+  display: flex; gap: 10px; overflow-x: auto; align-items: center;
+  background: var(--panel); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink);
+  padding: 10px 12px 12px;
+  scroll-behavior: smooth;
+}
+.thumb {
+  flex: none; position: relative; cursor: pointer;
+  border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); padding: 0;
+  width: 104px; height: 65px; overflow: hidden;
+}
+.thumb canvas { width: 100%; height: 100%; display: block; }
+.thumb b {
+  position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; border-radius: 10px;
+  background: var(--ink); color: var(--paper); font: 800 12px/20px var(--display); text-align: center; padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.thumb.on { border-color: var(--tomato); box-shadow: 0 0 0 4px var(--tomato); }
+.add-thumb { flex: none; width: 65px; height: 65px; border-radius: 12px; border: 3px dashed var(--ink-soft); background: transparent; color: var(--ink-soft); font: 800 34px/1 var(--display); cursor: pointer; }
+
+/* ---------- Modal ---------- */
+.modal { position: fixed; inset: 0; background: rgba(29,43,90,.45); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.card { background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 8px 0 var(--ink); padding: 24px; max-width: 360px; text-align: center; display: grid; gap: 14px; }
+.card h2 { font: 800 26px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.card p { margin: 0; font-size: 16px; color: var(--ink-soft); }
+.card .row { display: flex; gap: 10px; justify-content: center; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas: "top" "tools" "stage" "colors" "strip";
+    gap: 8px;
+  }
+  .logo { font-size: 24px; }
+  .top .btn .lbl { display: none; }
+  .tools, .colors { width: auto; flex-direction: row; overflow-x: auto; padding: 6px; border-radius: 18px; }
+  .tool { min-width: 58px; font-size: 11px; }
+  .tool svg { width: 26px; height: 26px; }
+  .sizes { border-top: 0; border-left: 3px dashed var(--sky); flex-direction: column; gap: 4px; padding: 0 4px; }
+  .colors { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 34px; flex: none; }
+  .panel-label { display: none; }
+  .stamps { display: flex; border-top: 0; border-left: 3px dashed var(--sky); padding: 0 0 0 8px; }
+  .stamp { width: 40px; flex: none; }
+  .strip { flex-direction: column; }
+  .frame-actions { max-width: none; justify-content: center; }
+  .thumb { width: 80px; height: 50px; }
+  .add-thumb { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo .wig { animation: none; }
+  .btn, .swatch { transition: none; }
+  .thumbs { scroll-behavior: auto; }
+}

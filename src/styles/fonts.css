@@ -1,0 +1,4 @@
+/* Latin subsets, bundled so the app makes no network requests. */
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("../assets/fonts/baloo-2-latin-800.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url("../assets/fonts/nunito-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url("../assets/fonts/nunito-latin-800.woff2") format("woff2"); }
